@@ -28,14 +28,14 @@ async function getJson(url) {
   return res.json()
 }
 
-// Keeps the reading fresh. A failed or outdated reading becomes null, and Milo uses the clock.
+// Keeps the reading fresh. A failed or outdated reading becomes null, and Mi-Lo uses the clock.
 export async function refreshReading() {
   const at = station.current
   if (!at || (station.reading && Date.now() - station.readAt < MAX_AGE)) return
   try {
-    const { current, hourly } = await getJson(
+    const { current, hourly, daily } = await getJson(
       `https://api.open-meteo.com/v1/forecast?latitude=${at.lat}&longitude=${at.lon}` +
-      '&current=temperature_2m,weather_code,wind_speed_10m,is_day&hourly=temperature_2m&past_hours=3&forecast_hours=1')
+      '&current=temperature_2m,weather_code,wind_speed_10m,is_day&hourly=temperature_2m&past_hours=3&forecast_hours=1&daily=sunrise,sunset&forecast_days=1&timeformat=unixtime&timezone=auto')
     if (station.current !== at) return
     station.reading = {
       place: at.place,
@@ -43,6 +43,7 @@ export async function refreshReading() {
       code: current.weather_code,
       wind: current.wind_speed_10m,
       isDay: current.is_day === 1,
+      sun: { rise: daily.sunrise[0] * 1000, set: daily.sunset[0] * 1000 },
       drop: (hourly.temperature_2m[0] ?? current.temperature_2m) - current.temperature_2m,
     }
     station.readAt = Date.now()

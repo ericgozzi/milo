@@ -1,7 +1,7 @@
 @import 'tailwindcss';
 
-/* Each signal colour has one meaning, on the machine and in the matrix:
-   red = keyword, blue = reflection, yellow = memory, green = outside world. */
+/* Black lines on white. Colour only ever marks a signal: one colour and one pattern each. Only the inside of Mi-Lo is in full colour:
+   red solid = keyword, blue stripes = reflection, yellow dots = memory, green checks = outside world. */
 @theme {
   --color-*: initial;
   --color-black: #000;
@@ -10,18 +10,34 @@
   --color-blue: #0047ab;
   --color-yellow: #ffd400;
   --color-green: #00804a;
-  --radius-*: initial;
-  --font-sans: 'Inter Variable', 'Helvetica Neue', Helvetica, Arial, sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --font-sans: 'Geist Variable', system-ui, sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
+  --font-serif: 'EB Garamond Variable', Georgia, serif; /* the books */
+  --font-pixel: 'Jersey 15', Geneva, sans-serif; /* menu and window titles only */
 }
 
 @layer base {
-  * { border-color: #000; }
-  body { background: #fff; color: #000; }
+  * { border-color: #000; scrollbar-color: #000 #fff; }
+  body { background: #fff; color: #000; line-height: 1.5; }
   button, summary { cursor: pointer; }
   button:disabled { cursor: default; }
-  :focus-visible { outline: 3px solid #000; outline-offset: 2px; }
+  :focus-visible { outline: 2px solid #000; outline-offset: 2px; }
   ::selection { background: #000; color: #fff; }
+}
+
+@layer components {
+  .window { background: #fff; border: 2px solid #000; border-radius: 10px; box-shadow: 4px 4px 0 #000; }
+  .btn { background: #fff; border: 2px solid #000; border-radius: 8px; box-shadow: 2px 2px 0 #000; padding: 0.4rem 0.875rem; text-align: left; font-weight: 500; }
+  .btn:hover { background: #000; color: #fff; }
+  .btn:active { translate: 2px 2px; box-shadow: none; }
+  .link { text-decoration: underline 2px; text-underline-offset: 4px; }
+  .link:hover { background: #000; color: #fff; text-decoration: none; }
+
+  .stripes { background: repeating-linear-gradient(#000 0 2px, #fff 2px 5px); }
+  .sig-keyword { background: var(--color-red); }
+  .sig-reflection { background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='8' height='8' shape-rendering='crispEdges'><path fill='%23fff' d='M0 0h8v8H0z'/><path fill='%230047ab' d='M0 0h4v2H0zM0 2h2v2H0zM6 2h2v2H6zM4 4h4v2H4zM2 6h4v2H2z'/></svg>"); }
+  .sig-memory { background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='4' height='4' shape-rendering='crispEdges'><path fill='%23ffd400' d='M0 0h4v4H0z'/><path d='M0 0h2v2H0z'/></svg>"); }
+  .sig-outside { background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='8' height='8' shape-rendering='crispEdges'><path fill='%23fff' d='M0 0h8v8H0z'/><path fill='%2300804a' d='M0 0h4v4H0zM4 4h4v4H4z'/></svg>"); }
 }
 
 @media (prefers-reduced-motion: reduce) {
