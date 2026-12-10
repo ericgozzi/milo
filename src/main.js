@@ -1,7 +1,8 @@
 import { createApp } from 'vue'
-import '@fontsource-variable/inter'
-import '@fontsource/ibm-plex-mono/400.css'
-import '@fontsource/ibm-plex-mono/600.css'
+import '@fontsource/jersey-15'
+import '@fontsource-variable/geist'
+import '@fontsource-variable/geist-mono'
+import '@fontsource-variable/eb-garamond'
 import './style.css'
 import App from './App.vue'
 
