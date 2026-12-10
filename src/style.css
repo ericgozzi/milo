@@ -1,0 +1,29 @@
+@import 'tailwindcss';
+
+/* Each signal colour has one meaning, on the machine and in the matrix:
+   red = keyword, blue = reflection, yellow = memory, green = outside world. */
+@theme {
+  --color-*: initial;
+  --color-black: #000;
+  --color-white: #fff;
+  --color-red: #e30613;
+  --color-blue: #0047ab;
+  --color-yellow: #ffd400;
+  --color-green: #00804a;
+  --radius-*: initial;
+  --font-sans: 'Inter Variable', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+}
+
+@layer base {
+  * { border-color: #000; }
+  body { background: #fff; color: #000; }
+  button, summary { cursor: pointer; }
+  button:disabled { cursor: default; }
+  :focus-visible { outline: 3px solid #000; outline-offset: 2px; }
+  ::selection { background: #000; color: #fff; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
