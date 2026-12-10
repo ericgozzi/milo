@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://ericgozzi.github.io/milo/"><img src="docs/mi-lo.gif" width="900" alt="A line drawing of a room with a 1960s computer. Somebody writes “My mother is afraid of my cat”. Lamps, pipes and gears light up in colour, and the machine types “Who else in your family is afraid of your cat?”"></a>
+  <a href="https://ericgozzi.github.io/milo/"><img src="docs/mi-lo.gif" width="900" alt="A door opens, and the room behind it draws itself line by line: a window, a clock, a bookcase and a 1960s computer. Somebody writes “My mother is afraid of my cat”, and the machine answers “Who else in your family is afraid of your cat?” Then the view flies into the machine, where a colourful factory weighs every word."></a>
 </p>
 
 In 1966, ELIZA turned people's sentences around and gave them back as questions. People told it everything.
@@ -58,15 +58,21 @@ You can talk to everything in the room, and go inside all of it.
 
 <img src="docs/report.png" width="300" align="right" alt="An example of the report that Mi-Lo writes at the end, about an invented patient">
 
-- **Six quests and an ending.** Every part that the cat steals breaks the machine in its own way. Without its lamp it picks the wrong words. Without its wheel it stops in the middle of a
+- **Six quests and an ending.** Every part that the cat steals breaks the machine, and the whole room with it. Without its wheel, the machine stops in the middle of a
 - **You solve them by talking**, to the cat, to the clock, and to books that were there long before computers.
 - **The real world is in the room.** If you choose a city, its weather is in the window. Earthquakes, the space station and the moon arrive as news.
 - **A report at the end**, written by Mi-Lo about you, from your own words. You can black them out before you show it to anybody.
 - **Sound**, if you want it, made in the browser without a single recording.
 
+- **Keep an eye on your mouse.** The cat does.
+
 Only have two minutes? Write `demo` to Mi-Lo. You get the finished visit of an invented patient, with everything open. It does give away the ending.
 
 <br clear="right">
+
+<p align="center"><img src="docs/broken.png" width="900" alt="The same room, broken in four ways: with everything crooked and a machine whose parts are called Teapot and Soup, as a mirror image, with bad reception, and half erased"></p>
+
+<p align="center">Without the lamp, the tube, the antenna and the tape reel.</p>
 
 ## What you say stays with you
 

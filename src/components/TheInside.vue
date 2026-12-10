@@ -148,15 +148,17 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <main class="grid h-[calc(100dvh-var(--header))] grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto]">
+  <main class="relative grid h-[calc(100dvh-var(--header))] grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto]">
     <div class="relative min-h-0 overflow-hidden">
       <canvas
         ref="canvas" class="absolute inset-0 block size-full" :class="{ 'cursor-pointer': pointing }" role="img" :aria-label="`${title}. The text below says what can be seen.`"
         @click="onClick" @pointermove="onMove" @pointerleave="pointing = false"
       />
-      <button class="btn absolute top-3 left-3" @click="leave">Step back</button>
-      <button v-if="isMilo" class="btn absolute top-3 right-3" @click="dialog.showModal()">The rule book</button>
-      <button v-if="who === 'you'" class="btn absolute top-3 right-3" @click="reporting = true">Your report</button>
+      <div class="absolute top-3 right-3 flex gap-2">
+        <button v-if="isMilo" class="btn" @click="dialog.showModal()">The rule book</button>
+        <button v-if="who === 'you'" class="btn" @click="reporting = true">Your report</button>
+        <button class="btn" @click="leave">Step back</button>
+      </div>
     </div>
 
     <section ref="panel" class="panel flex flex-col border-t-2 bg-white outline-none" :class="who" :aria-label="title" tabindex="-1">

@@ -5,6 +5,7 @@ import StationPicker from './components/StationPicker.vue'
 import TheEntrance from './components/TheEntrance.vue'
 import TheInside from './components/TheInside.vue'
 import TheQuests from './components/TheQuests.vue'
+import { calm, eye, IN_MS, OUT_MS, RINGS } from './dive.js'
 import { doc, leaveDemo, restart } from './doc.js'
 import { refreshEvents } from './events.js'
 import { game } from './game.js'
@@ -18,6 +19,10 @@ function again() {
   sure.value = !sure.value
   if (sure.value) setTimeout(() => { sure.value = false }, 4000)
 }
+
+// The room stays behind the inside until that has opened all the way.
+const open = ref(false)
+const point = (el) => { el.style.setProperty('--eye', `${eye.x * innerWidth}px ${eye.y * innerHeight - el.getBoundingClientRect().top}px`) }
 
 onMounted(() => { refreshReading(); refreshEvents() })
 </script>
@@ -42,7 +47,12 @@ onMounted(() => { refreshReading(); refreshEvents() })
         </button>
       </div>
     </header>
-    <MachineView v-show="!doc.inside" />
-    <TheInside v-if="doc.inside" />
+    <MachineView v-show="!open" />
+    <Transition :name="calm() ? 'none' : 'dive'" :css="!calm()" :duration="{ enter: calm() ? 0 : IN_MS, leave: calm() ? 0 : OUT_MS }" @before-enter="point" @enter="point" @after-enter="open = true" @before-leave="(el) => { open = false; point(el) }">
+      <div v-if="doc.inside" class="dive absolute inset-x-0 top-(--header) z-10 h-[calc(100dvh-var(--header))] overflow-hidden">
+        <div v-for="(colour, i) in RINGS[doc.inside]" :key="i" class="ring" :style="{ background: colour, '--i': i }" aria-hidden="true" />
+        <div class="eye absolute inset-0 bg-white"><TheInside /></div>
+      </div>
+    </Transition>
   </div>
 </template>

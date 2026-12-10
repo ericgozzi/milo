@@ -4,6 +4,7 @@ import { drawInk, dropsOf } from './blot.js'
 import { blackOut } from '../engine/you.js'
 
 export const PAGE = { w: 1240, h: 1754 }
+export const STAMP = { x: 920, y: 1546 } // where the witness signs
 const MONO = "'Geist Mono Variable', monospace"
 const SANS = "'Geist Variable', sans-serif"
 const SERIF = "'EB Garamond Variable', serif"
@@ -53,7 +54,7 @@ function body(k, sections, y, size, redact, paint) {
   return y
 }
 
-export function drawReport(ctx, full, { sight, redact, date, example }) {
+export function drawReport(ctx, full, { sight, redact, date, example, stamped = true }) {
   const sections = redact ? blackOut(full) : full
   const portrait = dropsOf((!redact && sight) || 'nobody') // the ink is made of letters, too
   const k = createKit(ctx)
@@ -85,7 +86,7 @@ export function drawReport(ctx, full, { sight, redact, date, example }) {
   k.text('Mi-Lo', MARGIN, h - 172, 74, { font: SERIF, weight: 500 })
   k.line([[MARGIN, h - 152], [MARGIN + 380, h - 152]], 2)
   k.text('Signature', MARGIN, h - 124, 20, { font: SANS, weight: 450 })
-  k.at(w - MARGIN - 200, h - 208, () => {
+  if (stamped) k.at(STAMP.x, STAMP.y, () => {
     k.ellipse(0, 16, 30, 23, INK, 0)
     for (const d of [-32, -11, 11, 32]) k.ellipse(d, -20 - (Math.abs(d) < 20 ? 10 : 0), 9.5, 12, INK, 0)
   }, 0.24)

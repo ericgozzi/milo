@@ -5,11 +5,12 @@
 ## How it works
 
 - Click the door to come in.
-- Click the **cat**, the **clock**, the **picture** or the **bookcase** to go there. The button at the top left takes you back.
+- Click the **cat**, the **clock**, the **picture** or the **bookcase** to go there. The button to the right of the conversation takes you back.
 - **Enter its thinking system** shows how Mi-Lo, the cat, the clock or a book came to the last answer. You do not need it to finish the story, but it shows why something did not work. Inside Mi-Lo you can also take words out of your message and see what it would have said.
-- Things you carry are in the box at the bottom left of the picture. Drag them onto the cat, the clock or Mi-Lo.
+- Things you carry are in the box to the left of the conversation. Drag them onto the cat, the clock or Mi-Lo.
 - The story always happens in the same order. After every three messages to Mi-Lo, the cat steals the next part.
 - Whatever you get from the cat goes back into Mi-Lo: drag it onto the machine.
+- A missing part changes the whole room as well: wrong names, slow motion, a mirror image, bad reception, or a room that forgets itself. You can still click everything where you see it. If something has been wiped out, move the pointer over it.
 - The story is saved in your browser, so you can close the page and come back. Restart forgets everything.
 - **Quests** at the top lists the parts of the story that you have reached. You can play each of them again, and the story goes on from there. The others stay hidden until you get to them.
 - The speaker at the top switches the sound on.
@@ -101,9 +102,9 @@ He comes in and falls asleep on the machine. He is named after Joseph Weizenbaum
 
 ## Your own inside
 
-When the cat is asleep on the machine, there is a second button next to the first one: **Enter yours**. It is a corridor with a door for everything that you said in this room: to whom you spoke, the people you mentioned, the words you repeated, what you gave away and what you saw. The doors only appear if there is something behind them, so it is worth looking at the picture first.
+When the cat is asleep on the machine, there is one more button to the right of the conversation: **Enter yours**. It is a corridor with a door for everything that you said in this room: to whom you spoke, the people you mentioned, the words you repeated, what you gave away and what you saw. The doors only appear if there is something behind them, so it is worth looking at the picture first.
 
-**Your report** is at the top right of the corridor. You can save it as an image, and black out your own words before you show it to somebody.
+**Your report** is at the top right of the corridor. Mi-Lo prints it, and somebody signs it as a witness. You can save it as an image, and black out your own words before you show it to somebody.
 
 ## The picture
 

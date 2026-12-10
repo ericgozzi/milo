@@ -1,19 +1,29 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { doc, GREETING, goInside, goInsideYou, latest, live, lookAt, openBook, stepBack, turnHands } from '../doc.js'
+import { doc, GREETING, latest, live, lookAt, openBook, turnHands } from '../doc.js'
+import { calm, eye, IN_MS, OUT_MS } from '../dive.js'
 import { currentEvents, moonPhase, outside, sunTimes } from '../events.js'
-import { CHAPTERS, game, HOME_MS, PAST_MS, RETURN_MS, THEFT_MS } from '../game.js'
+import { game, HOME_MS, PAST_MS, RETURN_MS, THEFT_MS } from '../game.js'
 import { sightingAt } from '../sightings.js'
 import { station } from '../weather.js'
 import { TELETYPE_EVERY } from '../engine/script.js'
-import TheInventory from './TheInventory.vue'
 import { drawReading } from '../scene/book.js'
 import { drawPast } from '../scene/past.js'
 import { EVENING } from '../engine/clock.js'
-import { drawThief, GRAB } from '../scene/cat.js'
+import { createBroken } from '../scene/broken.js'
+import { drawThief, GRAB, seatOf } from '../scene/cat.js'
+import { createHunt } from '../scene/hunt.js'
 import { createKit } from '../scene/kit.js'
-import { MACHINE_H, MACHINE_W, drawMachine, paperLength } from '../scene/machine.js'
+import { SKETCH_S, sketch } from '../scene/sketch.js'
+import { MACHINE_H, MACHINE_W, drawMachine } from '../scene/machine.js'
+import { foldsOf, hangOf, heightOf, printed } from '../scene/paper.js'
 import { ABOVE, SIDE, drawRoom } from '../scene/room.js'
+import { play } from '../sound.js'
+
+const props = defineProps({
+  useHeld: Function, // puts what you are holding here; false if your hands are empty
+  holding: Boolean,
+})
 
 const HEADROOM = 8
 const DAY = 24 * 60 * 60 * 1000
@@ -29,14 +39,32 @@ const rank = computed(() => (doc.draft || dark.value ? shown.value.topRank : lat
 // Mi-Lo itself is at work, not the cat or the book.
 const working = computed(() => doc.busy && doc.talk === 'milo')
 
-// The last reply stays on the paper until the next message tears it off.
+// Everything that Mi-Lo has said is on one strip of paper, which is never torn off. What is being printed now is at the top.
 const paper = computed(() => {
-  if (dark.value || latest.value?.source === 'crisis') return { text: '', shown: 0 }
-  if (doc.stage === 'output' && doc.printing && latest.value?.id === doc.printing.id) return { text: latest.value.reply, shown: doc.printing.text.length }
-  if (working.value) return { text: '', shown: 0 }
-  const text = latest.value?.reply ?? GREETING
-  return { text, shown: text.length }
+  const done = doc.turns.filter((turn) => turn.source !== 'crisis' && turn.id !== doc.printing?.id).map((turn) => turn.reply)
+  const older = [GREETING, ...done].reverse()
+  if (dark.value || latest.value?.source === 'crisis') return { text: '', shown: 0, older }
+  if (doc.stage === 'output' && doc.printing && latest.value?.id === doc.printing.id) return { text: latest.value.reply, shown: doc.printing.text.length, older }
+  if (working.value) return { text: '', shown: 0, older }
+  const [text, ...rest] = older
+  return { text, shown: text.length, older: rest }
 })
+const before = computed(() => paper.value.older.reduce((sum, text) => sum + heightOf(text), 0))
+const strip = { height: null, hang: 60, answers: 0, folds: 0 }
+function feed(ease) {
+  const { text, shown, older } = paper.value
+  const goal = printed(text, shown)
+  // When the next answer begins, the last one becomes the first of the old ones. Nothing moves until a line is printed.
+  if (strip.height === null || older.length < strip.answers) strip.height = goal
+  else if (older.length > strip.answers) strip.height = 0
+  strip.answers = older.length
+  strip.height = goal < strip.height ? goal : ease(strip.height, goal, 16)
+  strip.hang = ease(strip.hang, hangOf(heightOf(text || older[0] || '')), 6)
+  const folds = Math.floor(foldsOf(strip.height + before.value, strip.hang))
+  if (folds === strip.folds + 1) play('rustle')
+  strip.folds = folds
+  return { text, shown, older, height: strip.height, before: before.value, hang: strip.hang }
+}
 
 // How many different things you have seen in the picture
 const card = computed(() => new Set(game.said.map((s) => s.seen).filter(Boolean)).size)
@@ -44,7 +72,6 @@ const card = computed(() => new Set(game.said.map((s) => s.seen).filter(Boolean)
 const canvas = ref(null)
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 const motion = { near: 0, turn: 0, energy: 0, kick: 0 }
-let length = 10
 let dials = [0, 0]
 let ticker = ''
 let t = 0
@@ -76,6 +103,35 @@ function worldAt(now) {
   }
 }
 
+// ---- What the pointer does to the room, and the cat to the pointer ----
+const broken = createBroken((what) => play(what))
+const hunt = createHunt((what) => play(what))
+let pointer = null // on the screen
+const onPointer = (e) => { pointer = { x: e.clientX, y: e.clientY, mouse: e.pointerType === 'mouse' } }
+const onLeave = () => { pointer = null }
+onMounted(() => { addEventListener('pointermove', onPointer); addEventListener('pointerdown', onPointer); document.documentElement.addEventListener('pointerleave', onLeave) })
+onBeforeUnmount(() => { removeEventListener('pointermove', onPointer); removeEventListener('pointerdown', onPointer); document.documentElement.removeEventListener('pointerleave', onLeave) })
+
+// ---- Into the head, and out again ----
+let dive = 0 // 0 in the room, 1 all the way in
+let spot = null // where it goes in, in the room
+function diving(kit, dt) {
+  if (calm()) { dive = 0; return }
+  dive = clamp(dive + (doc.inside ? dt * 1000 / (IN_MS * 0.7) : -dt * 1000 / OUT_MS))
+  if (!dive || !spot) return
+  const zoom = 16 ** (doc.inside ? dive ** 2 : dive)
+  kit.ctx.translate(spot.x, spot.y)
+  kit.ctx.scale(zoom, zoom)
+  kit.ctx.translate(-spot.x, -spot.y)
+}
+// Remembers that place on the screen, so that the inside can open there.
+function lookInto(x, y) {
+  spot = { x, y }
+  if (dive) return
+  const at = toScreen(x, y)
+  Object.assign(eye, { x: at.x / innerWidth, y: at.y / innerHeight })
+}
+
 function draw(ms) {
   frame = requestAnimationFrame(draw)
   const el = canvas.value
@@ -83,9 +139,11 @@ function draw(ms) {
   if (!clientWidth) return
   const still = reduced.matches
   if (still && ms - last < 500) return
+  // Without its wheel, the picture stutters as well.
+  if (broken.much.gear > 0.6 && doc.talk === 'milo' && !doc.inside && !dive && !game.scene && ms - last < 85) return
   const dt = Math.min(0.1, (ms - last) / 1000)
   last = ms
-  if (!still) t += dt
+  if (!still) t += dt * broken.pace
   const ease = (from, to, speed) => (still ? to : from + (to - from) * (1 - Math.exp(-dt * speed)))
 
   const dpr = Math.min(2, devicePixelRatio)
@@ -107,10 +165,10 @@ function draw(ms) {
   const busy = dark.value || negative ? 0 : party ? 1 : working.value ? 1 : doc.typing ? 0.65 : 0.12
   motion.energy = ease(motion.energy, busy, 5)
   motion.near = ease(motion.near, scene ? motion.near : game.mood.trust, 3)
+  broken.update(dt, dark.value || past ? null : missing, still || dark.value)
   motion.turn += still || missing === 'gear' ? 0 : dt * motion.energy * 5
   motion.kick = Math.max(0, motion.kick - dt * 3.2)
-  const goal = paperLength(paper.value.text, paper.value.shown)
-  length = ease(length, goal, length < goal ? 12 : 16)
+  const sheet = feed(ease)
   // Rank is compressed so that 0 to 10 stays readable.
   dials = [ease(dials[0], Math.sqrt(clamp(rank.value / 50)), 8), ease(dials[1], clamp(shown.value.words / 20), 8)]
 
@@ -134,6 +192,10 @@ function draw(ms) {
   // An open book fills the whole view, once the camera has reached the bookcase.
   if (doc.talk === 'book' && game.book) {
     const age = (performance.now() - game.openedAt) / 1000
+    Object.assign(camera, { x: rw / 2, y: rh / 2, z: 1 })
+    view = { unit: scale / dpr, rw, rh }
+    lookInto(rw / 2, rh / 2)
+    diving(kit, dt)
     drawReading(kit, rw, rh, t, { book: game.book, step: game.bookStep, age: still ? 9 : age })
     spots = []
     return
@@ -142,36 +204,50 @@ function draw(ms) {
   ctx.fillStyle = '#fff'
   ctx.fillRect(0, 0, rw, rh)
   ctx.translate(rw / 2, rh / 2)
-  ctx.scale(camera.z, camera.z)
+  ctx.scale(camera.z * broken.mirror, camera.z)
   ctx.translate(-camera.x, -camera.y)
+  diving(kit, dt)
   const sight = worldAt(now)
   if (past) Object.assign(sight, { hands: past < 0.12 ? (EVENING + (1 - past / 0.12) ** 2 * 3600) % 720 : EVENING, sighting: null })
   if (negative) Object.assign(sight, { code: 61, light: 0, wind: 18 })
-  const room = drawRoom(kit, rw, rh, t, sight, { x, y, w: MACHINE_W })
-  ctx.save()
-  ctx.translate(x, y - 1)
-  drawMachine(kit, t, {
-    stage: doc.stage,
-    typing: doc.typing,
-    keyCode: doc.keyCode,
-    dark: dark.value,
-    rank: dials[0],
-    words: dials[1],
-    keywords: shown.value.keywords,
-    pronouns: shown.value.pronouns,
-    misses: latest.value?.misses.count ?? 0,
-    every: TELETYPE_EVERY,
-    weatherWord: shown.value.weather && doc.typing,
-    stored: latest.value?.memory.stack.length ?? 0,
-    storing: shown.value.memory,
-    ticker,
-    paper: { ...paper.value, length },
-    missing,
-    party,
-    motion,
-  })
-  ctx.restore()
-  const cat = drawThief(kit, t, game, p, motion.near, room.sill, { x, y: y - 1 })
+  // When you come in, all of this is drawn before your eyes.
+  const since = doc.opened === null ? 0 : (performance.now() - doc.opened) / 1000 - 0.5
+  const here = pointer && roomAt(pointer.x, pointer.y)
+  let room
+  let cat
+  const scenery = () => {
+    room = drawRoom(kit, rw, rh, t, sight, { x, y, w: MACHINE_W }, (i) => (still ? 0 : broken.loose(t, i)))
+    ctx.save()
+    ctx.translate(x, y - 1)
+    drawMachine(kit, t, {
+      stage: doc.stage,
+      typing: doc.typing,
+      keyCode: doc.keyCode,
+      dark: dark.value,
+      rank: dials[0],
+      words: dials[1],
+      keywords: shown.value.keywords,
+      pronouns: shown.value.pronouns,
+      misses: latest.value?.misses.count ?? 0,
+      every: TELETYPE_EVERY,
+      weatherWord: shown.value.weather && doc.typing,
+      stored: latest.value?.memory.stack.length ?? 0,
+      storing: shown.value.memory,
+      ticker,
+      paper: sheet,
+      missing,
+      party,
+      motion,
+    })
+    ctx.restore()
+    broken.erase(kit, rw, rh, dt, here, still)
+    const awake = doc.talk === 'milo' && game.cat === 'window' && !scene && !doc.inside && doc.entered && !props.holding && !dark.value
+    const prey = still ? null : hunt(dt, pointer?.mouse ? here : null, { home: seatOf(room.sill, motion.near), floor: rh - 5, sill: room.sill, play: awake })
+    caught.value = Boolean(awake && prey?.caught)
+    cat = drawThief(kit, t, game, p, motion.near, room.sill, { x, y: y - 1 }, prey, still || doc.talk !== 'milo' ? null : here)
+  }
+  if (since < SKETCH_S && !still) sketch(ctx, since, scenery)
+  else scenery()
   if (negative) drawPast(kit, t, (past - 0.12) / 0.82, { x, y: y - 1 }, rw, rh)
 
   // The camera moves towards whatever you are talking to.
@@ -183,6 +259,8 @@ function draw(ms) {
     shelf: { x: shelf.x - 3, y: shelf.y - 1, w: shelf.w + 6, h: shelf.h + 3 },
   }[doc.talk] ?? { x: 0, y: 0, w: rw, h: rh }
   const z = Math.max(1, Math.min(rw / shot.w, rh / shot.h))
+  const into = { cat: cat && [cat.x + cat.w / 2, cat.y + cat.h * 0.3], clock: [clock.x, clock.y], blot: [blot.x + blot.w / 2, blot.y + blot.h / 2] }[doc.talk]
+  lookInto(...(into ?? [x + 94, y + 61.5]))
   const within = (v, size) => (shot.free ? v : Math.min(size - size / 2 / z, Math.max(size / 2 / z, v)))
   const speed = camera.x === null ? Infinity : 6
   camera.z = ease(camera.z, z, speed)
@@ -198,7 +276,14 @@ function draw(ms) {
     { who: 'blot', ...blot },
     { who: 'milo', x, y, w: MACHINE_W, h: MACHINE_H },
   ].filter(Boolean)
+
+  // Bad reception, and traces of a moment ago, lie over the finished picture.
+  ctx.setTransform(scale, 0, 0, scale, 0, 0)
+  broken.cover(kit, el, rw, rh, scale, t, still)
 }
+
+const roomAt = (clientX, clientY) => { const [x, y] = toRoom(clientX, clientY); return { x, y } }
+const caught = ref(false) // the cat has the pointer
 
 const camera = { x: null, y: null, z: 1 }
 let view = { unit: 1, rw: 1, rh: 1 }
@@ -211,9 +296,13 @@ const spotAt = (clientX, clientY) => {
   const [px, py] = toRoom(clientX, clientY)
   return spots.find((s) => px > s.x && px < s.x + s.w && py > s.y && py < s.y + s.h)
 }
+const toScreen = (x, y) => {
+  const box = canvas.value.getBoundingClientRect()
+  return { x: box.left + ((x - camera.x) * camera.z * Math.sign(broken.mirror) + view.rw / 2) * view.unit, y: box.top + ((y - camera.y) * camera.z + view.rh / 2) * view.unit }
+}
 function toRoom(clientX, clientY) {
   const box = canvas.value.getBoundingClientRect()
-  const px = ((clientX - box.left) / view.unit - view.rw / 2) / camera.z + camera.x
+  const px = (((clientX - box.left) / view.unit - view.rw / 2) / camera.z) * Math.sign(broken.mirror) + camera.x
   const py = ((clientY - box.top) / view.unit - view.rh / 2) / camera.z + camera.y
   return [px, py]
 }
@@ -249,11 +338,12 @@ function onMove(e) {
 }
 function onClick(e) {
   const spot = spotAt(e.clientX, e.clientY)
-  if (!spot || inventory.value.useHeld(spot.who)) return
+  if (!spot || props.useHeld(spot.who)) return
   if (spot.who === 'book') openBook(spot.id)
   else if (spot.who !== 'milo' || doc.talk === 'milo') lookAt(spot.who)
 }
-const inventory = ref(null)
+// Who is at this place on the screen, if it is inside the picture
+defineExpose({ whoAt: (x, y) => (document.elementFromPoint(x, y) === canvas.value ? spotAt(x, y)?.who : undefined) })
 
 watch(() => [station.reading, outside.quake, outside.iss, outside.kp], () => { ticker = '' })
 onMounted(() => { frame = requestAnimationFrame(draw) })
@@ -263,15 +353,9 @@ onBeforeUnmount(() => cancelAnimationFrame(frame))
 <template>
   <div class="relative h-full overflow-hidden">
     <canvas
-      ref="canvas" class="block size-full" :class="{ 'cursor-pointer': hover, 'cursor-grab touch-none': loose }" role="img"
+      ref="canvas" class="block size-full" :class="{ 'cursor-none': caught, 'cursor-pointer': hover, 'cursor-grab touch-none': loose }" role="img"
       aria-label="Line drawing of a 1960s computer on a pedestal, with dials, vacuum tubes, tape reels, pistons and lamps that light up in colour while it works. It stands in a room with a bookcase, a clock showing the local time, and a window showing the weather."
       @click="onClick" @pointermove="onMove" @pointerdown="onDown" @pointerup="onUp" @pointercancel="onUp" @pointerleave="hover = null"
     />
-    <button v-if="doc.talk !== 'milo'" class="btn absolute top-3 left-3" :disabled="doc.busy" @click="stepBack">{{ doc.talk === 'book' ? 'Close the book' : 'Step back' }}</button>
-    <div v-if="doc.talk !== 'shelf' && !game.scene" class="absolute flex gap-2" :class="doc.talk === 'milo' ? 'bottom-1 left-1/2 -translate-x-1/2 text-sm whitespace-nowrap sm:bottom-3' : 'top-3 right-3'">
-      <button class="btn" :class="{ 'py-0.5': doc.talk === 'milo' }" :disabled="doc.busy" @click="goInside()">Enter its thinking system</button>
-      <button v-if="doc.talk === 'milo' && game.reached > CHAPTERS.length" class="btn py-0.5" :disabled="doc.busy" @click="goInsideYou">Enter yours</button>
-    </div>
-    <TheInventory ref="inventory" :target-at="(x, y) => spotAt(x, y)?.who" />
   </div>
 </template>

@@ -29,6 +29,7 @@
   .window { background: #fff; border: 2px solid #000; border-radius: 10px; box-shadow: 4px 4px 0 #000; }
   .btn { background: #fff; border: 2px solid #000; border-radius: 8px; box-shadow: 2px 2px 0 #000; padding: 0.4rem 0.875rem; text-align: left; font-weight: 500; }
   .btn:hover { background: #000; color: #fff; }
+  .btn:disabled { opacity: 0.4; pointer-events: none; }
   .btn:active { translate: 2px 2px; box-shadow: none; }
   .link { text-decoration: underline 2px; text-underline-offset: 4px; }
   .link:hover { background: #000; color: #fff; text-decoration: none; }
@@ -39,6 +40,19 @@
   .sig-memory { background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='4' height='4' shape-rendering='crispEdges'><path fill='%23ffd400' d='M0 0h4v4H0z'/><path d='M0 0h2v2H0z'/></svg>"); }
   .sig-outside { background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='8' height='8' shape-rendering='crispEdges'><path fill='%23fff' d='M0 0h8v8H0z'/><path fill='%2300804a' d='M0 0h4v4H0zM4 4h4v4H4z'/></svg>"); }
 }
+
+/* Into a head, and out again: rings open around the point --eye, and the inside behind them. See dive.js. */
+.ring { position: absolute; inset: 0; clip-path: circle(0 at var(--eye)); }
+.dive-enter-active .ring { animation: open 620ms calc(180ms + var(--i) * 75ms) cubic-bezier(0.7, 0, 0.5, 1) both; }
+.dive-enter-active .eye { animation: open 620ms 500ms cubic-bezier(0.7, 0, 0.5, 1) both; }
+.dive-leave-active { pointer-events: none; }
+.dive-leave-active .eye { animation: open 420ms cubic-bezier(0.5, 0, 0.3, 1) reverse both; }
+.dive-leave-active .ring { animation: open 420ms calc((4 - var(--i)) * 45ms) cubic-bezier(0.5, 0, 0.3, 1) reverse both; }
+@keyframes open { from { clip-path: circle(0 at var(--eye)); } to { clip-path: circle(150vmax at var(--eye)); } }
+
+/* The conversation comes up from below while the room is being drawn. */
+.arrive { animation: arrive 900ms 1500ms cubic-bezier(0.2, 0.9, 0.3, 1) backwards; }
+@keyframes arrive { from { transform: translateY(100%); } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

@@ -17,6 +17,7 @@ const leaving = ref(false)
 let frame
 
 function enter() {
+  doc.opened ??= reduced.matches ? -Infinity : performance.now()
   if (reduced.matches) emit('done')
   else opened ??= performance.now()
   leaving.value = true

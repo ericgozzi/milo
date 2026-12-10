@@ -9,9 +9,12 @@ const FLOOR = 17
 export const SIDE = 84 // wall needed on each side of the machine
 export const ABOVE = 84 // or, on narrow screens, above it
 
-// `machine` is the space the machine takes up: { x, y, w }. Returns where the sill, the books and the clock are.
-export function drawRoom(k, w, h, t, world, machine) {
+// `machine` is the space the machine takes up: { x, y, w }. `loose(i)` is the angle at which
+// the window, the clock, the picture and the bookcase hang. Returns where the sill, the books and the clock are.
+export function drawRoom(k, w, h, t, world, machine, loose = () => 0) {
   const { ctx } = k
+  // Draws something that hangs from a nail at `x`, `y`.
+  const askew = (x, y, i, draw) => { let place; k.at(x, y, () => { ctx.translate(-x, -y); place = draw() }, loose(i)); return place }
   const floor = h - FLOOR
   const cx = machine.x + machine.w / 2
 
@@ -31,24 +34,26 @@ export function drawRoom(k, w, h, t, world, machine) {
   let clock
   let blot
   const hang = (x, y, size) => {
-    k.at(x, y, () => drawPicture(k, t, world.blot, world.card), 0, size)
+    const nail = y - (PICTURE.h / 2) * size
+    askew(x - 12 * size, nail, 2, () => k.at(x, y, () => drawPicture(k, t, world.blot, world.card), 0, size))
     return { x: x - (PICTURE.w / 2) * size, y: y - (PICTURE.h / 2) * size, w: PICTURE.w * size, h: PICTURE.h * size }
   }
   if (side >= SIDE - 1) {
     // Window on the left, clock on the right, and more on the walls if there is space.
     const ww = Math.min(150, side - 30)
     const wx = (side - ww) / 2
-    sill = drawWindow(k, wx, 15, ww, Math.min(112, floor - 42), t, world)
+    // The window has only slipped a little, or the cat would fall off.
+    sill = drawWindow(k, wx, 15, ww, Math.min(112, floor - 42), t, world, loose(0))
     const mid = machine.x + machine.w + side / 2
     if (side >= 190) {
-      clock = drawClock(k, mid - side * 0.2, 36, 29, t, world, true)
+      clock = askew(mid - side * 0.2, 7, 1, () => drawClock(k, mid - side * 0.2, 36, 29, t, world, true))
       blot = hang(mid + side * 0.23, 52, 1.3)
     } else {
-      clock = drawClock(k, mid, 36, 29, t, world, true)
+      clock = askew(mid, 7, 1, () => drawClock(k, mid, 36, 29, t, world, true))
       blot = hang(24, floor - 14, 0.5)
     }
     const size = Math.min(0.8, (side - 14) / CASE_W)
-    shelf = drawCase(k, mid - (CASE_W * size) / 2 + 2, h - 5, size, world)
+    shelf = askew(mid + (CASE_W * size) / 2, h - 5, 3, () => drawCase(k, mid - (CASE_W * size) / 2 + 2, h - 5, size, world))
     if (side >= 200) drawPlant(k, wx + ww + 28, h - 5, t, world)
   } else {
     // Narrow screens: hang both above the machine.
@@ -56,15 +61,15 @@ export function drawRoom(k, w, h, t, world, machine) {
     const ww = Math.min(wh * 1.8, w * 0.5)
     const r = Math.min(32, machine.y / 2 - 9)
     const gap = (w - ww - 26 - r * 2) / 3
-    sill = drawWindow(k, gap + 13, 14, ww, wh, t, world)
-    clock = drawClock(k, w - gap - r, 8 + r, r, t, world, false)
+    sill = drawWindow(k, gap + 13, 14, ww, wh, t, world, loose(0))
+    clock = askew(w - gap - r, 8, 1, () => drawClock(k, w - gap - r, 8 + r, r, t, world, false))
     shelf = drawCase(k, w - CASE_W * 0.34 - 3, h - 4, 0.34, world)
     blot = hang(16, floor - 12, 0.5) // leaning against the wall
   }
   return { sill, shelf, clock, blot }
 }
 
-function drawWindow(k, x, y, w, h, t, world) {
+function drawWindow(k, x, y, w, h, t, world, tilt) {
   const { ctx } = k
   k.box(x - 4, y - 4, w + 8, h + 8, WHITE, 3, 1.4)
   k.save(() => {
@@ -99,7 +104,8 @@ function drawWindow(k, x, y, w, h, t, world) {
     k.paint(WHITE)
     k.line([[ex - side * cw * 0.5, y - 6], [ex - side * cw * 0.3, y + h * 0.5], [ex - side * cw * 0.35 + sway * 0.6, y + h + 4]], 0.8)
   }
-  k.box(x - 13, y - 11, w + 26, 4, WHITE, 2)
+  // The rail, with one screw missing
+  k.at(x - 9, y - 9, () => k.box(-4, -2, w + 26, 4, WHITE, 2), tilt * 0.6)
   k.box(x - 10, y + h + 4, w + 20, 5, WHITE, 1)
   if (world.sighting?.id === 'cat') drawCat(k, x - 4, y + h + 4, w + 8, t, world.sighting)
   return { x: x - 4, y: y + h + 4, w: w + 8 }

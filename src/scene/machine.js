@@ -1,24 +1,22 @@
 // The machine on its pedestal: a black and white drawing whose parts take on colour while they work.
 // It is drawn 190 units wide and 158 high, with the floor at y = 158.
-import { BLUE, GREEN, INK, RED, WHITE, YELLOW, mix, wrap } from './kit.js'
+import { BLUE, GREEN, INK, RED, WHITE, YELLOW, mix } from './kit.js'
+import { drawPaper } from './paper.js'
 
 export const MACHINE_W = 190
 export const MACHINE_H = 158
-const PAPER_COLS = 16
-const LINE_H = 6.6
 
-export function paperLength(text, shown) {
-  let left = shown
-  let lines = 0
-  for (const line of wrap(text, PAPER_COLS)) {
-    if (left > 0) lines++
-    left -= line.length + 1
-  }
-  return Math.min(80, 9 + lines * LINE_H)
+const WRONG = {
+  Reflector: ['Teapot', 'Umbrella', 'Giraffe', 'Lemon'],
+  Input: ['Soup', 'Elbow', 'Banana', 'Aunt'],
+  Outside: ['Cheese', 'Pyjamas', 'Trumpet', 'Inside'],
+  Memory: ['Potato', 'Tuesday', 'Sock', 'Cactus'],
+  Rank: ['Egg', 'Moo', 'Hat', 'Jam'],
+  Words: ['Birds', 'Shoes', 'Ducks', 'Beans'],
 }
 
 /* st: { stage, typing, keyCode, dark, rank (0-1), words (0-1), keywords, pronouns, misses, every, weatherWord,
-         stored, storing, ticker, paper: { text, shown, length },
+         stored, storing, ticker, paper: see paper.js,
          missing: null | 'lamp' | 'gear' | 'tube' | 'antenna' | 'reel', party: everything lights up,
          motion: { turn, energy (0-1), kick (0-1) } } */
 export function drawMachine(k, t, st) {
@@ -106,9 +104,11 @@ export function drawMachine(k, t, st) {
     }, Math.sin(at('outside') ? t * 5 : t * 0.7) * (at('outside') ? 0.45 : 0.28))
   })
   // ---- Cabinet ----
+  // Without its lamp, it finds the wrong word for everything.
+  const called = (name) => (st.missing === 'lamp' ? WRONG[name][Math.floor(t / 4 + name.length) % 4] : name)
   const panel = (x, y, w, h, name, inset = 0) => {
     k.box(x, y, w, h, WHITE, 4, 1.5)
-    k.text(name, x + 4.5 + inset, y + 8.5, 5.6)
+    k.text(called(name), x + 4.5 + inset, y + 8.5, 5.6)
   }
   panel(14, 32, 50, 37, 'Reflector')
   panel(14, 68, 50, 37, 'Input')
@@ -192,7 +192,7 @@ export function drawMachine(k, t, st) {
     const shiver = alive ? Math.sin(t * 3 + x) * 0.02 + Math.sin(t * 37 + x) * 0.035 * energy : 0
     k.at(x, 37, () => k.poly([[-1.5, 2], [0, -10.4], [1.5, 2]], INK, 0), ((-120 + 240 * value) * Math.PI) / 180 + shiver)
     k.circle(x, 37, 2.2, INK, 0)
-    k.text(name, x, 47.6, 4.6, { align: 'center' })
+    k.text(called(name), x, 47.6, 4.6, { align: 'center' })
   }
 
   // Keyword lamps
@@ -212,7 +212,7 @@ export function drawMachine(k, t, st) {
   if (at('output')) k.box(70 + (0.5 + 0.5 * Math.sin(t * 14)) * 42, 73, 6, 3, WHITE, 1, 0)
   ctx.restore()
 
-  drawPaper(k, t, st)
+  drawPaper(k, t, st.paper, { kick, printing: st.stage === 'output' })
 }
 
 function lamp(k, x, y, r, on, colour) {
@@ -252,32 +252,4 @@ function drawPedestal(k, t, st, heat) {
   k.box(48, 112, 94, 8, WHITE, 3, 1.5)
   k.box(55, 144, 80, 6, WHITE, 2, 1.5)
   k.box(45, 149, 100, 9, WHITE, 2, 1.5)
-}
-
-// The paper curls over the print head and sways a little as it hangs.
-function drawPaper(k, t, { paper: { text, shown, length }, motion, stage }) {
-  const { ctx } = k
-  const sway = Math.sin(t * 1.4) * 0.018 + (stage === 'output' ? Math.sin(t * 24) * 0.008 : 0)
-  k.path('M66 86V79C66 73 74 73 76 73V86Z', INK, 0)
-  ctx.save()
-  ctx.translate(96, 73)
-  ctx.transform(1, 0, sway, 1 - Math.sin(motion.kick * Math.PI) * 0.03, 0, 0)
-  ctx.beginPath()
-  ctx.moveTo(-27, 0)
-  ctx.lineTo(23, 0)
-  ctx.quadraticCurveTo(28, 0, 28, 5)
-  ctx.lineTo(28, length)
-  // Torn edge
-  for (let i = 1; i <= 14; i++) ctx.lineTo(28 - i * (55 / 14), length + (i % 2 ? 1.6 : 0))
-  ctx.closePath()
-  k.paint(WHITE, 1.3)
-  ctx.beginPath()
-  ctx.rect(-27, 2, 55, Math.max(0, length - 3))
-  ctx.clip()
-  let left = shown
-  wrap(text, PAPER_COLS).forEach((line, i) => {
-    if (left > 0) k.text(line.slice(0, left), -23.5, 9.2 + i * LINE_H, 5, { weight: 500 })
-    left -= line.length + 1
-  })
-  ctx.restore()
 }

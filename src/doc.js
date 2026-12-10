@@ -23,6 +23,7 @@ let run = 0
 
 export const doc = reactive({
   entered: false, // still outside the door
+  opened: null, // when the door began to open
   back: false, // has been here before, and the story goes on
   inside: null, // whose thinking system you are in: milo | cat | clock | book | blot | you
   talk: 'milo', // who or what you are looking at: milo | cat | clock | shelf | book | blot
@@ -419,7 +420,7 @@ export function restart() {
   acting = false
   cat = book = clock = blot = own = null
   session = open('session')
-  Object.assign(doc, { entered: false, back: false, demo: false, inside: null, talk: 'milo', draft: '', pending: '', turns: [], printing: null, stage: null, busy: false, lookingUp: null, quiet: false, openTrace: null, keyCode: 0 })
+  Object.assign(doc, { entered: false, opened: null, back: false, demo: false, inside: null, talk: 'milo', draft: '', pending: '', turns: [], printing: null, stage: null, busy: false, lookingUp: null, quiet: false, openTrace: null, keyCode: 0 })
 }
 
 // Into the head of whoever you are talking to. For Mi-Lo, at the answer `id`, or the latest one.

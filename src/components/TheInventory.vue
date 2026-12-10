@@ -1,5 +1,5 @@
 <script setup>
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { give } from '../doc.js'
 import { game, nameOf } from '../game.js'
 import ThingIcon from './ThingIcon.vue'
@@ -41,17 +41,18 @@ const onKey = (e) => { if (e.key === 'Escape') cancel() }
 const EVENTS = { pointermove: move, pointerup: drop, pointercancel: cancel, keydown: onKey }
 onMounted(() => Object.entries(EVENTS).forEach(([name, fn]) => addEventListener(name, fn)))
 onBeforeUnmount(() => Object.entries(EVENTS).forEach(([name, fn]) => removeEventListener(name, fn)))
-defineExpose({ useHeld })
+defineExpose({ useHeld, holding: computed(() => Boolean(held.value)) })
 </script>
 
 <template>
-  <ul v-if="game.items.length" class="window absolute bottom-3 left-3 flex p-1" aria-label="What you carry">
+  <ul v-if="game.items.length" class="window flex p-1 lg:flex-col" aria-label="What you carry">
     <li v-for="item in game.items" :key="item.id">
       <button
-        class="block touch-none rounded-[6px] select-none" :class="{ 'opacity-25': held?.item === item }" :title="nameOf(item)"
+        class="block touch-none rounded-[6px] text-center text-sm leading-tight font-medium select-none lg:w-24 lg:p-1.5" :class="{ 'opacity-25': held?.item === item }" :title="nameOf(item)"
         :aria-label="nameOf(item)" tabindex="-1" @pointerdown="grab(item, $event)"
       >
-        <ThingIcon :id="item.id" class="size-12 sm:size-14" />
+        <ThingIcon :id="item.id" class="mx-auto size-9 lg:size-16" />
+        <span class="max-lg:hidden">{{ nameOf(item) }}</span>
       </button>
     </li>
   </ul>
